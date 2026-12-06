@@ -19,10 +19,3 @@ FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
----
-
-Tabbypad Markdown is a fork of Tabbypad, part of https://notepad.js.org/tabbypad/,
-originally published at https://github.com/amitmerchant1990/notepad under the MIT
-License. The upstream copyright notice is retained above; the fork adds Markdown
-rendering, a split editor, offline support and a standalone build of the app.
