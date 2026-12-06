@@ -139,6 +139,20 @@ test('notes open as rendered Markdown with a pencil toggle for split editing', a
     assert.match(css, /^\.view-pane \{\s*\n\s*display: none;/m, 'view pane is hidden outside view mode');
 });
 
+test('the preview toggle does not reuse the rendered-view eye icon', async () => {
+    const html = await read('index.html');
+
+    // The edit toggle's "back to reading" eye and the preview toggle used to
+    // be two identical eye icons with different jobs. The eye must belong to
+    // the edit toggle alone; the preview toggle shows split panes instead.
+    const eyeUses = [...html.matchAll(/M2\.036 12\.322/g)].length;
+    assert.equal(eyeUses, 1, `the eye icon must appear only once, found ${eyeUses}`);
+
+    const previewToggle = html.match(/<a[^>]*id="previewToggleBtn"[\s\S]*?<\/a>/);
+    assert.ok(previewToggle, 'preview toggle button is missing');
+    assert.match(previewToggle[0], /<line x1="12" y1="4\.5" x2="12" y2="19\.5"/, 'preview toggle should show split panes');
+});
+
 test('the vendored libraries are listed in THIRD_PARTY_NOTICES.md', async () => {
     const notices = await read('THIRD_PARTY_NOTICES.md');
     const vendored = [

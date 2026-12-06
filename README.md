@@ -21,7 +21,8 @@ This is a fork of [Tabbypad](https://notepad.js.org/tabbypad/), which is part of
   the icon flips back to the rendered view once you are done.
 - **Live Markdown preview** — the split editor has the Markdown source on the
   left and rendered output on the right. On narrow screens the preview
-  stacks below the editor, and the eye button hides it when you want full width.
+  stacks below the editor, and the split-panes button hides it when you want
+  full width.
 - **Markdown cards** — the grid shows rendered notes rather than raw syntax.
 - **One switch for both formats** — the *Markdown* pill in the navbar toggles
   rendering for the whole app; with it off, Tabbypad Markdown behaves like a
