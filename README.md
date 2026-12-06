@@ -88,7 +88,7 @@ js/render.mjs           pure rendering/export helpers (no DOM, unit tested)
 js/vendor/              markdown-it, jQuery, Popper, Bootstrap, JSZip, auto-animate
 scripts/serve.mjs       zero-dependency dev server
 tests/                  Node test suite
-docs/                   screenshots used by this README
+docs/                   screenshots and the optional Pages workflow
 ```
 
 ## How it works
@@ -129,10 +129,17 @@ Notes never leave the browser. Two things to keep in mind:
 
 ## Deploying
 
-`.github/workflows/pages.yml` runs the tests, stages the static files and
-publishes them to GitHub Pages on every push to `main`. To deploy elsewhere,
-copy `index.html`, `manifest.json`, `sw.js`, `css/`, `img/` and `js/` to any
-static host; all paths are relative, so subdirectory hosting works.
+Pages publishes the repository root from `main` (Settings → Pages → *Deploy
+from a branch*), so every push to `main` goes live at
+<https://brianmoney.github.io/tabbypad-markdown/>. The app itself is only
+`index.html`, `manifest.json`, `sw.js`, `css/`, `img/` and `js/`; every path is
+relative, so the same files work on any static host, including a subdirectory.
+
+A GitHub Actions workflow that runs the tests and publishes just those files is
+kept in [`docs/pages-workflow.yml`](docs/pages-workflow.yml). To switch to it,
+copy the file to `.github/workflows/pages.yml`, push it with a token that has
+the `workflow` scope, then set Pages → *Build and deployment* → Source to
+"GitHub Actions".
 
 ## Credits and license
 
