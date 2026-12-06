@@ -109,6 +109,36 @@ test('every element id used by app.js exists in index.html', async () => {
     }
 });
 
+test('notes open as rendered Markdown with a pencil toggle for split editing', async () => {
+    const [html, app, css] = await Promise.all([
+        read('index.html'),
+        read('js/app.js'),
+        read('css/markdown.css')
+    ]);
+
+    // The edit toggle is a real button marked as not pressed (view default).
+    const toggle = html.match(/<button[^>]*id="editToggleBtn"[^>]*>/);
+    assert.ok(toggle, 'index.html is missing the pencil edit toggle button');
+    assert.match(toggle[0], /type="button"/);
+    assert.match(toggle[0], /aria-pressed="false"/);
+    assert.match(toggle[0], /aria-label="Edit this note"/);
+    assert.match(html, /edit-icon-pencil/, 'pencil icon missing');
+    assert.match(html, /edit-icon-view/, 'view icon missing');
+
+    // A dedicated rendered view pane sits beside the split panes.
+    assert.match(html, /id="viewPane"/);
+    assert.match(html, /id="viewRender"/);
+
+    // Existing notes open in the rendered view; new notes open for writing.
+    assert.match(app, /applyNoteEditMode\(false, \{ focusTarget: markdownMode \? 'view' : 'editor' \}\)/);
+    assert.match(app, /applyNoteEditMode\(true, \{ focusTarget: 'editor' \}\)/);
+
+    // View mode only takes effect in Markdown mode and hides the split panes.
+    assert.match(css, /\.custom-modal-content\.md-on\.view-mode \.editor-pane,\s*\n\.custom-modal-content\.md-on\.view-mode \.preview-pane \{\s*\n\s*display: none;/);
+    assert.match(css, /\.custom-modal-content\.md-on\.view-mode \.view-pane \{\s*\n\s*display: flex;/);
+    assert.match(css, /^\.view-pane \{\s*\n\s*display: none;/m, 'view pane is hidden outside view mode');
+});
+
 test('the vendored libraries are listed in THIRD_PARTY_NOTICES.md', async () => {
     const notices = await read('THIRD_PARTY_NOTICES.md');
     const vendored = [

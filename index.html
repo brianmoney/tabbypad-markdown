@@ -98,6 +98,15 @@
                     <div class="color-option selected" data-color="default-grid-color" role="button" tabindex="0" title="Default" style="background-color: #ffffff; border-color: #ccc;"></div>
                 </div>
                 <div class="top-actions">
+                    <button type="button" id="editToggleBtn" class="edit-toggle" title="Edit this note" aria-label="Edit this note" aria-pressed="false">
+                        <svg class="edit-icon edit-icon-pencil" width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M16.862 4.487l1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0 1 15.75 21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H10" />
+                        </svg>
+                        <svg class="edit-icon edit-icon-view" width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.964-7.178Z" />
+                            <path d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                        </svg>
+                    </button>
                     <a href="javascript:void(0);" id="previewToggleBtn" class="preview-toggle" title="Hide the Markdown preview" aria-label="Hide the Markdown preview" role="button" aria-pressed="true">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.964-7.178Z" />
@@ -116,6 +125,9 @@
                 <div class="preview-pane" id="previewPane">
                     <span class="pane-label">Preview</span>
                     <div id="markdownPreview" class="markdown-body"></div>
+                </div>
+                <div class="view-pane" id="viewPane" tabindex="0">
+                    <div id="viewRender" class="markdown-body"></div>
                 </div>
             </div>
 
@@ -154,6 +166,7 @@
                 <div class="modal-body">
                     <p><b>Tabbypad Markdown</b> keeps a pile of short notes in your browser and renders each one as Markdown while you type.</p>
                     <ul>
+                        <li>Notes open as rendered Markdown — click the pencil icon to edit them</li>
                         <li>Write notes in Markdown with a live preview pane</li>
                         <li>Search across notes, sort by newest or oldest</li>
                         <li>Download one note as <code>.md</code>, or every note as a ZIP bundle</li>

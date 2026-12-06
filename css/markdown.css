@@ -81,19 +81,26 @@
     gap: 6px;
 }
 
-.preview-toggle {
+.preview-toggle,
+.edit-toggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 34px;
     height: 34px;
+    padding: 0;
+    border: 0;
     border-radius: 50%;
     color: #333;
     opacity: 0.75;
     text-decoration: none;
+    cursor: pointer;
+    background: transparent;
+    font: inherit;
 }
 
-.preview-toggle:hover {
+.preview-toggle:hover,
+.edit-toggle:hover {
     opacity: 1;
     background: rgba(0, 0, 0, 0.06);
 }
@@ -102,7 +109,44 @@
     opacity: 0.35;
 }
 
+/* The pencil toggles between the rendered note view and the split editor;
+   the icon inside swaps so the button always shows the mode it switches to. */
+.edit-toggle .edit-icon-view {
+    display: none;
+}
+
+.edit-toggle.is-editing {
+    opacity: 1;
+    color: #0b63ce;
+    background: rgba(11, 99, 206, 0.12);
+}
+
+.edit-toggle.is-editing .edit-icon-pencil {
+    display: none;
+}
+
+.edit-toggle.is-editing .edit-icon-view {
+    display: block;
+}
+
+body.dark .edit-toggle {
+    color: #e6edf3;
+}
+
+body.dark .edit-toggle:hover {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+body.dark .edit-toggle.is-editing {
+    color: #6cb0ff;
+    background: rgba(108, 176, 255, 0.14);
+}
+
 body:not(.markdown-mode) #previewToggleBtn {
+    display: none;
+}
+
+body:not(.markdown-mode) #editToggleBtn {
     display: none;
 }
 
@@ -190,9 +234,54 @@ body.dark #noteModalClose {
     font-style: italic;
 }
 
+/* Rendered-only view mode: the note fills the body as Markdown output and the
+   split panes step aside until the pencil puts the modal back into editing. */
+.view-pane {
+    display: none;
+    flex-direction: column;
+    min-width: 0;
+    margin: 10px 0;
+    padding: 10px 16px;
+    min-height: min(42vh, 420px);
+    max-height: 65vh;
+    overflow: auto;
+    box-sizing: border-box;
+    border: 2px solid rgba(0, 0, 0, 0.12);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.65);
+}
+
+.custom-modal-content.md-on.view-mode .view-pane {
+    display: flex;
+}
+
+.custom-modal-content.md-on.view-mode .editor-pane,
+.custom-modal-content.md-on.view-mode .preview-pane {
+    display: none;
+}
+
+.custom-modal-content.md-on.view-mode #previewToggleBtn {
+    display: none;
+}
+
+#viewRender {
+    flex: 1 1 auto;
+}
+
+.view-pane:focus-visible {
+    outline: 2px solid #0b63ce;
+    outline-offset: -2px;
+}
+
 .custom-modal-content.fullscreen .preview-pane,
 .custom-modal-content.fullscreen #fullscreenNote {
     max-height: none;
+}
+
+.custom-modal-content.fullscreen .view-pane {
+    max-height: none;
+    min-height: 0;
+    flex: 1 1 auto;
 }
 
 .custom-modal-content.fullscreen,
@@ -215,6 +304,15 @@ body.dark #noteModalClose {
 body.dark .preview-pane {
     background: rgba(255, 255, 255, 0.04);
     border-color: rgba(255, 255, 255, 0.16);
+}
+
+body.dark .view-pane {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+body.dark .view-pane:focus-visible {
+    outline-color: #6cb0ff;
 }
 
 body.dark .pane-label {
@@ -240,6 +338,11 @@ body.dark .preview-placeholder {
     }
 
     .preview-pane {
+        max-height: 45vh;
+    }
+
+    .view-pane {
+        min-height: 180px;
         max-height: 45vh;
     }
 }

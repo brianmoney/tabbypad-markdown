@@ -42,6 +42,9 @@ const markdownToggleBtn = document.getElementById('markdownToggle');
 const previewToggleBtn = document.getElementById('previewToggleBtn');
 const previewPane = document.getElementById('previewPane');
 const markdownPreview = document.getElementById('markdownPreview');
+const editToggleBtn = document.getElementById('editToggleBtn');
+const viewPane = document.getElementById('viewPane');
+const viewRender = document.getElementById('viewRender');
 const searchInput = document.getElementById('searchInput');
 const escToCancel = document.querySelector('.esc-to-cancel');
 
@@ -54,6 +57,10 @@ let sortOrder = 'newest'; // 'newest' or 'oldest'
 let markdownMode = readMarkdownPreference(localStorage.getItem(MARKDOWN_MODE_KEY));
 let previewVisible = localStorage.getItem(PREVIEW_PANE_KEY) !== 'hidden';
 let previewTimer = null;
+// Notes open as rendered Markdown (view mode); the pencil switches to the
+// split editor. New notes skip straight to the editor.
+let noteEditMode = false;
+let savedContentBaseline = ''; // note content as last opened/saved, for dirty tracking
 
 /* ------------------------------------------------------------------ theme */
 
@@ -141,6 +148,7 @@ function applyMarkdownMode(enabled, { persist = true } = {}) {
     noteModalContent.classList.toggle('md-on', markdownMode);
     updateMarkdownToggle();
     applyPreviewVisibility();
+    updateSaveButton();
 
     if (persist) {
         localStorage.setItem(MARKDOWN_MODE_KEY, writeMarkdownPreference(markdownMode));
@@ -175,6 +183,56 @@ function renderPreview() {
     }
 
     markdownPreview.innerHTML = renderMarkdown(source, markdown, { maxChars: PREVIEW_EXCERPT_CHARS });
+}
+
+/* --------------------------------------------------------- note view mode */
+
+function renderNoteView() {
+    if (!viewPane || !viewRender) return;
+    const source = fullscreenNote.value;
+
+    if (source.trim() === '') {
+        viewRender.innerHTML = '<p class="preview-placeholder">This note is empty — click the pencil to start writing.</p>';
+        return;
+    }
+
+    viewRender.innerHTML = renderMarkdown(source, markdown);
+}
+
+function updateEditToggle() {
+    if (!editToggleBtn) return;
+    editToggleBtn.classList.toggle('is-editing', noteEditMode);
+    const label = noteEditMode ? 'Back to the rendered note' : 'Edit this note';
+    editToggleBtn.setAttribute('aria-pressed', String(noteEditMode));
+    editToggleBtn.setAttribute('aria-label', label);
+    editToggleBtn.setAttribute('title', label);
+}
+
+function updateSaveButton() {
+    if (!saveNoteBtn) return;
+    // In the rendered view the Save button only earns its place once the note
+    // has actually been changed (e.g. edited in split mode and viewed again);
+    // in the split editor it stays available as before.
+    const dirty = fullscreenNote.value !== savedContentBaseline;
+    const visible = !markdownMode || noteEditMode || dirty;
+    saveNoteBtn.style.display = visible ? 'inline-block' : 'none';
+}
+
+function applyNoteEditMode(editing, { focusTarget = null } = {}) {
+    noteEditMode = editing;
+    noteModalContent.classList.toggle('view-mode', markdownMode && !editing);
+    updateEditToggle();
+    updateSaveButton();
+
+    if (markdownMode && !editing) {
+        renderNoteView();
+    }
+
+    if (focusTarget === 'editor') {
+        fullscreenNote.focus();
+    } else if (focusTarget === 'view' && viewPane) {
+        viewPane.focus({ preventScroll: true });
+    }
 }
 
 /* -------------------------------------------------------------- IndexedDB */
@@ -257,10 +315,12 @@ function updateSelectedColor(color) {
 function openFullscreen(note) {
     if (typeof note === 'string') {
         fullscreenNote.value = note;
+        savedContentBaseline = note;
         updateSelectedColor('default-grid-color');
         currentNoteId = null;
     } else {
         fullscreenNote.value = note.content || '';
+        savedContentBaseline = note.content || '';
         updateSelectedColor(note.color || 'default-grid-color');
         currentNoteId = note.id;
     }
@@ -269,20 +329,24 @@ function openFullscreen(note) {
     copyNoteBtn.style.display = 'inline-block';
     downloadNoteBtn.style.display = 'inline-block';
     noteModal.style.display = 'flex';
+
+    // Existing notes open as rendered Markdown by default.
+    applyNoteEditMode(false, { focusTarget: markdownMode ? 'view' : 'editor' });
     renderPreview();
-    fullscreenNote.focus();
 }
 
 function createNewNote() {
     fullscreenNote.value = '';
+    savedContentBaseline = '';
     currentNoteId = null;
     deleteNoteBtn.style.display = 'none';
     copyNoteBtn.style.display = 'none';
     downloadNoteBtn.style.display = 'none';
     noteModal.style.display = 'flex';
     updateSelectedColor('default-grid-color');
+    // A brand-new note has nothing to render yet, so open it for writing.
+    applyNoteEditMode(true, { focusTarget: 'editor' });
     renderPreview();
-    fullscreenNote.focus();
 }
 
 function closeNoteModal() {
@@ -318,6 +382,7 @@ function saveNote() {
     }
 
     transaction.oncomplete = function () {
+        savedContentBaseline = noteContent;
         renderNotes();
         closeNoteModal();
         showToast(markdownMode ? 'Note saved as Markdown' : 'Note saved');
@@ -671,7 +736,10 @@ function initEvents() {
         downloadText(fullscreenNote.value, noteFileName(noteId, markdownMode));
     });
 
-    fullscreenNote.addEventListener('input', schedulePreview);
+    fullscreenNote.addEventListener('input', () => {
+        schedulePreview();
+        updateSaveButton();
+    });
 
     document.getElementById('downloadAllNotesBtn').addEventListener('click', downloadAllNotes);
 
@@ -680,6 +748,13 @@ function initEvents() {
     markdownToggleBtn.addEventListener('click', () => {
         applyMarkdownMode(!markdownMode);
     });
+
+    if (editToggleBtn) {
+        editToggleBtn.addEventListener('click', () => {
+            const goingToEdit = !noteEditMode;
+            applyNoteEditMode(goingToEdit, { focusTarget: goingToEdit ? 'editor' : 'view' });
+        });
+    }
 
     if (previewToggleBtn) {
         previewToggleBtn.addEventListener('click', () => {

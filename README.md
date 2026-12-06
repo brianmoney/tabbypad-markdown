@@ -16,8 +16,11 @@ This is a fork of [Tabbypad](https://notepad.js.org/tabbypad/), which is part of
 
 ## Features
 
-- **Live Markdown preview** — the note modal is a split editor: Markdown source
-  on the left, rendered output on the right. On narrow screens the preview
+- **Rendered by default** — opening a note shows it as rendered Markdown, not
+  raw syntax. The pencil button in the header switches to the split editor, and
+  the icon flips back to the rendered view once you are done.
+- **Live Markdown preview** — the split editor has the Markdown source on the
+  left and rendered output on the right. On narrow screens the preview
   stacks below the editor, and the eye button hides it when you want full width.
 - **Markdown cards** — the grid shows rendered notes rather than raw syntax.
 - **One switch for both formats** — the *Markdown* pill in the navbar toggles
@@ -82,7 +85,7 @@ index.html              app shell and note modal
 manifest.json           PWA metadata
 sw.js                   offline cache (network-first with cache fallback)
 css/style.css           upstream Tabbypad styles
-css/markdown.css        Markdown mode, split editor and rendered typography
+css/markdown.css        Markdown mode, view/split editor and rendered typography
 js/app.js               application logic (ES module)
 js/render.mjs           pure rendering/export helpers (no DOM, unit tested)
 js/vendor/              markdown-it, jQuery, Popper, Bootstrap, JSZip, auto-animate
