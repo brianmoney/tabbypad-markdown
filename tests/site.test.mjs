@@ -1,0 +1,129 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const read = (path) => readFile(join(root, path), 'utf8');
+
+const REMOTE_REF = /^(?:https?:|mailto:|data:|#|javascript:)/i;
+
+test('every local asset referenced by index.html exists', async () => {
+    const html = await read('index.html');
+    const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(match => match[1]);
+    const localRefs = refs.filter(ref => !REMOTE_REF.test(ref));
+
+    assert.ok(localRefs.length >= 8, `expected several local assets, found ${localRefs.length}`);
+
+    for (const ref of localRefs) {
+        assert.ok(existsSync(join(root, ref)), `index.html references a missing file: ${ref}`);
+    }
+});
+
+test('the fork sends nothing to third parties', async () => {
+    const html = await read('index.html');
+
+    assert.doesNotMatch(html, /googletagmanager|google-analytics|gtag\(/i);
+
+    const remoteScripts = [...html.matchAll(/<script[^>]*src="([^"]+)"/g)]
+        .map(match => match[1])
+        .filter(src => /^https?:/i.test(src));
+    assert.deepEqual(remoteScripts, []);
+});
+
+test('app module is loaded last, after the classic vendor scripts', async () => {
+    const html = await read('index.html');
+    const appIndex = html.indexOf('js/app.js');
+    const jqueryIndex = html.indexOf('jquery-3.5.1.slim.min.js');
+
+    assert.ok(jqueryIndex > -1 && appIndex > jqueryIndex, 'jQuery must load before the app module');
+    assert.match(html, /<script type="module" src="js\/app\.js"><\/script>/);
+});
+
+test('manifest.json is valid and its icons exist', async () => {
+    const manifest = JSON.parse(await read('manifest.json'));
+
+    assert.equal(manifest.name, 'Tabbypad Markdown');
+    assert.equal(manifest.start_url, './');
+    assert.equal(manifest.display, 'standalone');
+    assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 1);
+
+    for (const icon of manifest.icons) {
+        assert.ok(existsSync(join(root, icon.src)), `missing manifest icon: ${icon.src}`);
+    }
+});
+
+test('the service worker only precaches files that exist', async () => {
+    const sw = await read('sw.js');
+    const entries = [...sw.matchAll(/'\.\/([^']*)'/g)].map(match => match[1]);
+
+    assert.ok(entries.length >= 10, `expected a real precache list, found ${entries.length}`);
+
+    for (const entry of entries) {
+        const target = entry === '' ? root : join(root, entry);
+        assert.ok(existsSync(target), `sw.js precaches a missing file: ./${entry}`);
+    }
+});
+
+test('app.js imports resolve to real files', async () => {
+    const app = await read('js/app.js');
+    const specifiers = [...app.matchAll(/from '([^']+)'/g)].map(match => match[1]);
+
+    assert.ok(specifiers.length >= 2);
+
+    for (const specifier of specifiers) {
+        const target = join(root, 'js', specifier);
+        assert.ok(existsSync(target), `app.js imports a missing module: ${specifier}`);
+    }
+});
+
+test('render.mjs exports everything app.js imports from it', async () => {
+    const app = await read('js/app.js');
+    const namedImport = app.match(/import \{([\s\S]*?)\} from '\.\/render\.mjs';/);
+
+    assert.ok(namedImport, 'expected a named import from ./render.mjs');
+
+    const imported = namedImport[1]
+        .split(',')
+        .map(name => name.trim())
+        .filter(Boolean);
+
+    const renderModule = await import('../js/render.mjs');
+
+    assert.ok(imported.length >= 5);
+    for (const name of imported) {
+        assert.ok(name in renderModule, `render.mjs does not export ${name}`);
+    }
+});
+
+test('every element id used by app.js exists in index.html', async () => {
+    const [html, app] = await Promise.all([read('index.html'), read('js/app.js')]);
+    const ids = new Set([...app.matchAll(/getElementById\('([^']+)'\)/g)].map(match => match[1]));
+
+    assert.ok(ids.size >= 10, `expected real DOM lookups, found ${ids.size}`);
+
+    for (const id of ids) {
+        assert.ok(html.includes(`id="${id}"`), `index.html is missing id="${id}"`);
+    }
+});
+
+test('the vendored libraries are listed in THIRD_PARTY_NOTICES.md', async () => {
+    const notices = await read('THIRD_PARTY_NOTICES.md');
+    const vendored = [
+        'js/vendor/markdown-it.esm.min.mjs',
+        'js/vendor/markdown-it.LICENSE.txt',
+        'js/vendor/jquery-3.5.1.slim.min.js',
+        'js/vendor/popper.min.js',
+        'js/vendor/bootstrap.min.js',
+        'js/vendor/jszip.min.js',
+        'js/vendor/auto-animate.es.mjs',
+        'css/bootstrap.min.css'
+    ];
+
+    for (const file of vendored) {
+        assert.ok(existsSync(join(root, file)), `vendored file is missing: ${file}`);
+        assert.ok(notices.includes(file), `THIRD_PARTY_NOTICES.md does not mention ${file}`);
+    }
+});

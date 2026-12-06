@@ -1,0 +1,20 @@
+{
+    "name": "tabbypad-markdown",
+    "version": "0.1.0",
+    "private": true,
+    "description": "A dead simple notepad for multiple Markdown notes, with live preview. Fork of Tabbypad.",
+    "type": "module",
+    "license": "MIT",
+    "homepage": "https://brianmoney.github.io/tabbypad-markdown/",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/brianmoney/tabbypad-markdown.git"
+    },
+    "scripts": {
+        "serve": "node scripts/serve.mjs",
+        "test": "node --test tests/"
+    },
+    "engines": {
+        "node": ">=20"
+    }
+}

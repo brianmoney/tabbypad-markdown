@@ -1,0 +1,27 @@
+{
+    "name": "Tabbypad Markdown",
+    "short_name": "Tabbypad",
+    "description": "A dead simple notepad for multiple Markdown notes, with live preview and offline support.",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "orientation": "any",
+    "background_color": "#fafafa",
+    "theme_color": "#343a40",
+    "lang": "en",
+    "categories": ["productivity", "utilities"],
+    "icons": [
+        {
+            "src": "img/icon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        },
+        {
+            "src": "img/icon-maskable.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "maskable"
+        }
+    ]
+}
