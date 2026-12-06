@@ -23,4 +23,5 @@ Tabbypad Markdown is a fork of **Tabbypad**, part of
 Merchant and published in
 [amitmerchant1990/notepad](https://github.com/amitmerchant1990/notepad).
 
-The upstream license is reproduced in [LICENSE.txt](LICENSE.txt).
+The upstream MIT text is reproduced in [LICENSE.txt](LICENSE.txt), with the
+fork's copyright added alongside Amit Merchant's.
