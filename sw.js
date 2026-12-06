@@ -6,7 +6,7 @@
  * domain root and under a GitHub Pages project path.
  */
 
-const CACHE_VERSION = 'tabbypad-markdown-v1';
+const CACHE_VERSION = 'tabbypad-markdown-v2';
 
 const CACHE_FILES = [
     './',

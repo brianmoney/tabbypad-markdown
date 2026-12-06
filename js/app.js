@@ -389,6 +389,29 @@ function saveNote() {
     };
 }
 
+function persistNoteColor(color) {
+    // The rendered view has no Save button, so a colour picked there has to
+    // stick right away. In the split editor the colour still travels with the
+    // next Save Note click, as before.
+    if (!markdownMode || noteEditMode || currentNoteId === null || !db) return;
+
+    const existingNote = notes.find(note => note.id === currentNoteId);
+    if (!existingNote || (existingNote.color || 'default-grid-color') === color) return;
+
+    existingNote.color = color;
+
+    const transaction = db.transaction(['notes'], 'readwrite');
+    transaction.objectStore('notes').put(existingNote);
+
+    transaction.oncomplete = function () {
+        renderNotes();
+    };
+
+    transaction.onerror = function (event) {
+        console.error('Error saving note color to IndexedDB:', event.target.errorCode);
+    };
+}
+
 /* ------------------------------------------------------------------- cards */
 
 function paintNoteContent(container, note) {
@@ -641,7 +664,9 @@ function initEvents() {
     document.querySelectorAll('.color-option').forEach(option => {
         option.addEventListener('click', (event) => {
             event.stopPropagation();
-            updateSelectedColor(option.getAttribute('data-color'));
+            const color = option.getAttribute('data-color');
+            updateSelectedColor(color);
+            persistNoteColor(color);
         });
     });
 

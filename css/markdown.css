@@ -260,6 +260,13 @@ body.dark #noteModalClose {
     display: none;
 }
 
+/* The split panes are hidden in view mode, so the body drops its two-column
+   grid and the rendered note spans the full modal width instead of leaving
+   the editor's half of the grid empty. */
+.custom-modal-content.md-on.view-mode .editor-body {
+    grid-template-columns: minmax(0, 1fr);
+}
+
 .custom-modal-content.md-on.view-mode #previewToggleBtn {
     display: none;
 }
