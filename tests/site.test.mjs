@@ -219,6 +219,17 @@ test('the workspace fits narrow phones and notes open maximized there', async ()
     assert.match(markdown, /grid-template-rows: minmax\(0, 1fr\)/, 'fullscreen panes fill the window');
 });
 
+test('rendered notes are left-aligned, not centred', async () => {
+    const markdown = await read('css/markdown.css');
+
+    // Upstream Tabbypad centres every <h2> for its own UI; rendered Markdown
+    // headings must opt back out so notes read left-aligned.
+    const headings = markdown.match(/\.markdown-body h1,[\s\S]*?\n\}/);
+    assert.ok(headings, 'the shared markdown heading rule is missing');
+    assert.match(headings[0], /text-align: start;/);
+    assert.match(headings[0], /color: inherit;/);
+});
+
 test('the vendored libraries are listed in THIRD_PARTY_NOTICES.md', async () => {
     const notices = await read('THIRD_PARTY_NOTICES.md');
     const vendored = [
