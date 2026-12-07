@@ -44,6 +44,11 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
                     </svg>
                 </button>
+                <button class="btn btn-link text-white" id="importNotesBtn" title="Import notes from a ZIP bundle or .md files" aria-label="Import notes from a ZIP bundle or .md files">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-6">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+                    </svg>
+                </button>
                 <button class="btn btn-link text-white theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">
                     <svg class="theme-icon theme-icon-moon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
@@ -175,7 +180,7 @@
                         <li>Notes open as rendered Markdown — click the pencil icon to edit them</li>
                         <li>Write notes in Markdown with a live preview pane</li>
                         <li>Search across notes; sort by newest, oldest, or drag cards into your own order</li>
-                        <li>Download one note as <code>.md</code>, or every note as a ZIP bundle</li>
+                        <li>Download one note as <code>.md</code>, or every note as a ZIP bundle — and import a bundle to move notes to another device</li>
                         <li>Fullscreen writing, colour-coded cards, light and dark themes</li>
                         <li>Drag the bottom-right corner of the note window to resize it</li>
                         <li>Works offline once installed — notes never leave your device</li>
@@ -236,6 +241,8 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
         </svg>
     </button>
+
+    <input type="file" id="importNotesInput" accept=".zip,.md,.txt,.markdown,application/zip,text/markdown,text/plain" multiple hidden>
 
     <script src="js/vendor/jquery-3.5.1.slim.min.js"></script>
     <script src="js/vendor/popper.min.js"></script>

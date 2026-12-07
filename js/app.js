@@ -53,6 +53,8 @@ const viewRender = document.getElementById('viewRender');
 const searchInput = document.getElementById('searchInput');
 const escToCancel = document.querySelector('.esc-to-cancel');
 const modalResizeHandle = document.getElementById('modalResizeHandle');
+const importNotesBtn = document.getElementById('importNotesBtn');
+const importNotesInput = document.getElementById('importNotesInput');
 
 const markdown = createRenderer(MarkdownIt);
 
@@ -711,6 +713,13 @@ function downloadAllNotes() {
         folder.file(`note_${note.id}.${extension}`, note.content || '');
     });
 
+    // A tiny manifest carries the card colours, which plain .md files cannot.
+    folder.file('notes.json', JSON.stringify(
+        notes.map(note => ({ id: note.id, color: note.color || 'default-grid-color' })),
+        null,
+        2
+    ));
+
     zip.generateAsync({ type: 'blob' }).then(content => {
         const link = document.createElement('a');
         link.href = URL.createObjectURL(content);
@@ -721,6 +730,134 @@ function downloadAllNotes() {
         URL.revokeObjectURL(link.href);
         showToast(`Saved ${notes.length} note${notes.length === 1 ? '' : 's'} as ${extension.toUpperCase()}`);
     });
+}
+
+/* ------------------------------------------------------------------ import */
+
+function freshNoteId() {
+    let id = Date.now();
+    while (notes.some(note => note.id === id)) {
+        id += 1;
+    }
+    return id;
+}
+
+async function importFiles(fileList) {
+    if (!fileList || fileList.length === 0) return;
+
+    const collected = [];
+
+    for (const file of fileList) {
+        try {
+            if (/\.zip$/i.test(file.name) || file.type === 'application/zip') {
+                for (const item of await readNotesFromZip(file)) {
+                    collected.push(item);
+                }
+            } else if (/\.(md|txt|markdown)$/i.test(file.name) || /^text\//.test(file.type)) {
+                const content = await file.text();
+                if (content.trim() !== '') {
+                    collected.push({ id: freshNoteId(), content, color: 'default-grid-color' });
+                }
+            } else {
+                showToast(`Skipped ${file.name} — not a ZIP or Markdown file`);
+            }
+        } catch (error) {
+            console.error('Error reading import file:', error);
+            showToast(`Could not read ${file.name}`);
+        }
+    }
+
+    importNotes(collected);
+}
+
+async function readNotesFromZip(file) {
+    const zip = await JSZip.loadAsync(await file.arrayBuffer());
+    const colorsById = new Map();
+    const imported = [];
+    const entries = Object.values(zip.files).filter(entry => !entry.dir);
+
+    // The manifest written beside the note files carries the card colours.
+    const manifestEntry = entries.find(entry => /(^|\/)notes\.json$/i.test(entry.name));
+    if (manifestEntry) {
+        try {
+            const manifest = JSON.parse(await manifestEntry.async('string'));
+            if (Array.isArray(manifest)) {
+                manifest.forEach(item => {
+                    if (item && typeof item.id === 'number' && typeof item.color === 'string') {
+                        colorsById.set(item.id, item.color);
+                    }
+                });
+            }
+        } catch (error) {
+            /* A bundle without a readable manifest still imports its notes. */
+        }
+    }
+
+    for (const entry of entries) {
+        if (/(^|\/)notes\.json$/i.test(entry.name)) continue;
+        if (!/\.(md|txt|markdown)$/i.test(entry.name)) continue;
+
+        const content = await entry.async('string');
+        if (content.trim() === '') continue;
+
+        // Bundles name their files note_<id>.md, single downloads note-<id>.md;
+        // anything else gets a fresh id.
+        const match = entry.name.match(/note[-_](\d+)\.(?:md|txt|markdown)$/i);
+        const id = match ? Number(match[1]) : freshNoteId();
+        imported.push({ id, content, color: colorsById.get(id) || 'default-grid-color' });
+    }
+
+    return imported;
+}
+
+function importNotes(collected) {
+    if (!collected || collected.length === 0) {
+        showToast('No notes found in that file');
+        return;
+    }
+
+    const existingIds = new Set(notes.map(note => note.id));
+    const fresh = [];
+    let skipped = 0;
+
+    collected.forEach(item => {
+        if (existingIds.has(item.id)) {
+            // A note with the same id already lives here; the local copy always
+            // wins, so importing can never overwrite or destroy anything.
+            skipped += 1;
+            return;
+        }
+        existingIds.add(item.id);
+        fresh.push({
+            id: item.id,
+            content: item.content,
+            // The id was Date.now() when the note was created, so the original
+            // date can be recovered from it.
+            created_at: item.id > 1e12 ? new Date(item.id).toISOString() : new Date().toISOString(),
+            color: item.color || 'default-grid-color'
+        });
+    });
+
+    if (fresh.length === 0) {
+        showToast(`Nothing new — ${skipped} note${skipped === 1 ? ' was' : 's were'} already here`);
+        return;
+    }
+
+    const transaction = db.transaction(['notes'], 'readwrite');
+    const objectStore = transaction.objectStore('notes');
+    fresh.forEach(note => objectStore.add(note));
+
+    transaction.oncomplete = function () {
+        notes.push(...fresh);
+        renderNotes();
+        const suffix = skipped > 0 ? `, ${skipped} already here` : '';
+        showToast(fresh.length === 1 ? `Imported 1 note${suffix}` : `Imported ${fresh.length} notes${suffix}`);
+    };
+
+    transaction.onerror = function (event) {
+        console.error('Error importing notes into IndexedDB:', event.target.errorCode);
+        showToast('Import failed');
+    };
 }
 
 /* ------------------------------------------------------------------- toast */
@@ -965,6 +1102,14 @@ function initEvents() {
     });
 
     document.getElementById('downloadAllNotesBtn').addEventListener('click', downloadAllNotes);
+
+    importNotesBtn.addEventListener('click', () => importNotesInput.click());
+
+    importNotesInput.addEventListener('change', () => {
+        const files = [...importNotesInput.files];
+        importNotesInput.value = ''; // allow picking the same file again later
+        importFiles(files);
+    });
 
     document.getElementById('floatingAddBtn').addEventListener('click', createNewNote);
 

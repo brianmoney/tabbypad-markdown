@@ -182,6 +182,18 @@ test('the note window has a drag-to-resize corner grip', async () => {
     assert.match(css, /\.custom-modal-content\.resizing \{/, 'resize drags must not be transition-animated');
 });
 
+test('notes can be imported from a bundle or plain Markdown files', async () => {
+    const [html, app] = await Promise.all([read('index.html'), read('js/app.js')]);
+
+    assert.match(html, /id="importNotesBtn"/, 'the navbar needs an import button');
+    assert.match(html, /id="importNotesInput"/, 'a hidden file input backs the import button');
+    assert.match(app, /getElementById\('importNotesBtn'\)/);
+    assert.match(app, /getElementById\('importNotesInput'\)/);
+    assert.match(app, /JSZip\.loadAsync/, 'ZIP bundles are unpacked with the vendored JSZip');
+    assert.match(app, /notes\.json/, 'the bundle manifest carries card colours');
+    assert.match(app, /existingIds\.has\(item\.id\)/, 'import must skip notes that already exist');
+});
+
 test('the vendored libraries are listed in THIRD_PARTY_NOTICES.md', async () => {
     const notices = await read('THIRD_PARTY_NOTICES.md');
     const vendored = [

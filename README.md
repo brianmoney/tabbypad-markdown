@@ -31,6 +31,10 @@ This is a fork of [Tabbypad](https://notepad.js.org/tabbypad/), which is part of
   plain-text notepad. The preference is remembered.
 - **`.md` everywhere** — single-note downloads and the ZIP bundle use `.md`
   when Markdown mode is on, `.txt` when it is off.
+- **Move notes between devices** — download every note as a ZIP bundle, carry
+  the file to another device however you like (email, USB stick, cloud drive),
+  and use the import button there. Import never overwrites what a device
+  already has, and card colours travel along in a small manifest.
 - **Search and sort** across notes by newest, oldest, or your own dragged
   order.
 - **Resizable note window** — drag the bottom-right corner of a note to the
@@ -116,6 +120,9 @@ docs/                   screenshots and the optional Pages workflow
 - The dragged card order (`tabbypadNoteOrder`), sort choice
   (`tabbypadSortOrder`) and note-window size (`tabbypadNoteSize`) live in
   `localStorage`; the notes themselves stay in IndexedDB.
+- The ZIP bundle carries a `notes.json` manifest beside the note files with
+  each note's id and colour. Importing skips notes whose id already exists on
+  the device, so re-importing the same bundle is always safe.
 
 ## What this fork changes
 
@@ -125,6 +132,8 @@ Relative to [Tabbypad in `amitmerchant1990/notepad`](https://github.com/amitmerc
   history, `README`, PWA manifest, service worker and GitHub Pages workflow.
 - Added Markdown rendering, the split live-preview editor, the Markdown toggle
   and `.md` exports.
+- Added ZIP-bundle import (with a colour manifest) so notes can be moved or
+  restored on another device without any server.
 - Removed the Google Analytics tag and the "buy me a coffee" pop-ups; the About
   dialog credits the original project instead.
 - Pointed branding at this fork so it does not impersonate notepad.js.org.
