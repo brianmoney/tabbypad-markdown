@@ -153,6 +153,35 @@ test('the preview toggle does not reuse the rendered-view eye icon', async () =>
     assert.match(previewToggle[0], /<line x1="12" y1="4\.5" x2="12" y2="19\.5"/, 'preview toggle should show split panes');
 });
 
+test('cards can be dragged into a remembered custom order', async () => {
+    const [app, css] = await Promise.all([read('js/app.js'), read('css/markdown.css')]);
+
+    assert.match(app, /noteDiv\.draggable = true;/, 'cards must be draggable');
+    assert.match(app, /gridContainer\.addEventListener\('dragstart'/);
+    assert.match(app, /gridContainer\.addEventListener\('dragover'/);
+    assert.match(app, /gridContainer\.addEventListener\('dragend'/);
+    assert.match(app, /NOTE_ORDER_STORAGE_KEY/, 'the dragged order must be persisted');
+    assert.match(app, /sortOrder === 'manual'/, 'the manual sort must be honoured');
+    assert.match(app, /\{ newest: 'oldest', oldest: 'manual', manual: 'newest' \}/, 'the sort button cycles three states');
+    assert.match(css, /\.grid-item\.dragging \{/);
+});
+
+test('the note window has a drag-to-resize corner grip', async () => {
+    const [html, app, css] = await Promise.all([
+        read('index.html'),
+        read('js/app.js'),
+        read('css/markdown.css')
+    ]);
+
+    assert.match(html, /id="modalResizeHandle"/);
+    assert.match(app, /getElementById\('modalResizeHandle'\)/);
+    assert.match(app, /setPointerCapture\(/, 'the drag must keep tracking outside the grip');
+    assert.match(app, /NOTE_SIZE_STORAGE_KEY/, 'the custom size must be persisted');
+    assert.match(css, /\.modal-resize-handle \{/);
+    assert.match(css, /\.custom-modal-content\.resized \{/, 'a sized window must stretch its panes');
+    assert.match(css, /\.custom-modal-content\.resizing \{/, 'resize drags must not be transition-animated');
+});
+
 test('the vendored libraries are listed in THIRD_PARTY_NOTICES.md', async () => {
     const notices = await read('THIRD_PARTY_NOTICES.md');
     const vendored = [

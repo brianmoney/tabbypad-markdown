@@ -25,6 +25,11 @@ import {
 
 const PREVIEW_DEBOUNCE_MS = 120;
 const THEME_STORAGE_KEY = 'tabbypadTheme';
+const SORT_ORDER_STORAGE_KEY = 'tabbypadSortOrder';
+const NOTE_ORDER_STORAGE_KEY = 'tabbypadNoteOrder';
+const NOTE_SIZE_STORAGE_KEY = 'tabbypadNoteSize';
+const MIN_NOTE_WIDTH = 420;
+const MIN_NOTE_HEIGHT = 300;
 
 const gridContainer = document.getElementById('gridContainer');
 const noteModal = document.getElementById('noteModal');
@@ -47,13 +52,19 @@ const viewPane = document.getElementById('viewPane');
 const viewRender = document.getElementById('viewRender');
 const searchInput = document.getElementById('searchInput');
 const escToCancel = document.querySelector('.esc-to-cancel');
+const modalResizeHandle = document.getElementById('modalResizeHandle');
 
 const markdown = createRenderer(MarkdownIt);
 
 let notes = [];
 let db;
 let currentNoteId = null; // id of the note being edited, or null for a new one
-let sortOrder = 'newest'; // 'newest' or 'oldest'
+// The sort button cycles newest → oldest → manual ("My order"). Dragging a
+// card switches to the manual order, which is remembered across visits.
+let sortOrder = readSortOrder(localStorage.getItem(SORT_ORDER_STORAGE_KEY));
+let noteOrder = readNoteOrder(localStorage.getItem(NOTE_ORDER_STORAGE_KEY)); // card ids in the dragged order
+let storedNoteSize = readStoredNoteSize(); // saved note-window size, or null for the default
+let draggedCard = null; // grid card currently being dragged
 let markdownMode = readMarkdownPreference(localStorage.getItem(MARKDOWN_MODE_KEY));
 let previewVisible = localStorage.getItem(PREVIEW_PANE_KEY) !== 'hidden';
 let previewTimer = null;
@@ -329,6 +340,7 @@ function openFullscreen(note) {
     copyNoteBtn.style.display = 'inline-block';
     downloadNoteBtn.style.display = 'inline-block';
     noteModal.style.display = 'flex';
+    applyNoteSize(storedNoteSize);
 
     // Existing notes open as rendered Markdown by default.
     applyNoteEditMode(false, { focusTarget: markdownMode ? 'view' : 'editor' });
@@ -343,6 +355,7 @@ function createNewNote() {
     copyNoteBtn.style.display = 'none';
     downloadNoteBtn.style.display = 'none';
     noteModal.style.display = 'flex';
+    applyNoteSize(storedNoteSize);
     updateSelectedColor('default-grid-color');
     // A brand-new note has nothing to render yet, so open it for writing.
     applyNoteEditMode(true, { focusTarget: 'editor' });
@@ -351,6 +364,83 @@ function createNewNote() {
 
 function closeNoteModal() {
     noteModal.style.display = 'none';
+}
+
+/* --------------------------------------------------- note window resizing */
+
+function readStoredNoteSize() {
+    try {
+        const size = JSON.parse(localStorage.getItem(NOTE_SIZE_STORAGE_KEY) || 'null');
+        if (size && typeof size.width === 'number' && typeof size.height === 'number') {
+            return size;
+        }
+    } catch (error) {
+        /* A broken preference must never block the note window. */
+    }
+    return null;
+}
+
+function clampNoteSize(width, height) {
+    return {
+        width: Math.min(window.innerWidth - 24, Math.max(MIN_NOTE_WIDTH, width)),
+        height: Math.min(window.innerHeight - 24, Math.max(MIN_NOTE_HEIGHT, height))
+    };
+}
+
+function applyNoteSize(size) {
+    if (!size) {
+        noteModalContent.style.width = '';
+        noteModalContent.style.height = '';
+        noteModalContent.classList.remove('resized');
+        return;
+    }
+
+    const clamped = clampNoteSize(size.width, size.height);
+    noteModalContent.style.width = `${Math.round(clamped.width)}px`;
+    noteModalContent.style.height = `${Math.round(clamped.height)}px`;
+    noteModalContent.classList.add('resized');
+}
+
+function resizeNoteWindow(event) {
+    event.preventDefault();
+    noteModalContent.classList.add('resizing');
+    const rect = noteModalContent.getBoundingClientRect();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const startWidth = rect.width;
+    const startHeight = rect.height;
+
+    const onMove = (moveEvent) => {
+        applyNoteSize(clampNoteSize(
+            startWidth + (moveEvent.clientX - startX),
+            startHeight + (moveEvent.clientY - startY)
+        ));
+    };
+
+    const onUp = () => {
+        modalResizeHandle.removeEventListener('pointermove', onMove);
+        modalResizeHandle.removeEventListener('pointerup', onUp);
+        modalResizeHandle.removeEventListener('pointercancel', onUp);
+        noteModalContent.classList.remove('resizing');
+
+        storedNoteSize = {
+            width: parseFloat(noteModalContent.style.width),
+            height: parseFloat(noteModalContent.style.height)
+        };
+        localStorage.setItem(NOTE_SIZE_STORAGE_KEY, JSON.stringify(storedNoteSize));
+    };
+
+    // Pointer capture keeps the drag alive even when the cursor leaves the grip.
+    modalResizeHandle.setPointerCapture(event.pointerId);
+    modalResizeHandle.addEventListener('pointermove', onMove);
+    modalResizeHandle.addEventListener('pointerup', onUp);
+    modalResizeHandle.addEventListener('pointercancel', onUp);
+}
+
+function resetNoteWindowSize() {
+    storedNoteSize = null;
+    localStorage.removeItem(NOTE_SIZE_STORAGE_KEY);
+    applyNoteSize(null);
 }
 
 function saveNote() {
@@ -432,6 +522,7 @@ function createNoteElement(note) {
     const noteDiv = document.createElement('div');
     noteDiv.className = `grid-item ${note.color || 'default-grid-color'}`;
     noteDiv.dataset.id = String(note.id);
+    noteDiv.draggable = true;
 
     const contentDiv = document.createElement('div');
     contentDiv.className = 'note-content';
@@ -489,12 +580,56 @@ function createNoteElement(note) {
     return noteDiv;
 }
 
+function readSortOrder(value) {
+    return value === 'oldest' || value === 'manual' ? value : 'newest';
+}
+
+function readNoteOrder(value) {
+    try {
+        const parsed = JSON.parse(value);
+        if (Array.isArray(parsed)) {
+            return parsed.filter(id => typeof id === 'number');
+        }
+    } catch (error) {
+        /* A broken preference falls back to the default order. */
+    }
+    return [];
+}
+
 function getSortedNotes(notesToSort = notes) {
+    if (sortOrder === 'manual') {
+        // Dragged cards keep their arrangement; notes created afterwards lead
+        // the grid (newest first) until they are dragged into place.
+        const rank = new Map(noteOrder.map((id, index) => [id, index]));
+        const arranged = [];
+        const fresh = [];
+        notesToSort.forEach(note => (rank.has(note.id) ? arranged : fresh).push(note));
+        arranged.sort((a, b) => rank.get(a.id) - rank.get(b.id));
+        fresh.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        return [...fresh, ...arranged];
+    }
+
     return [...notesToSort].sort((a, b) => {
         const dateA = new Date(a.created_at);
         const dateB = new Date(b.created_at);
         return sortOrder === 'newest' ? dateB - dateA : dateA - dateB;
     });
+}
+
+function setSortOrder(order) {
+    sortOrder = order;
+    localStorage.setItem(SORT_ORDER_STORAGE_KEY, order);
+    updateSortButton();
+    renderNotes();
+}
+
+function persistManualOrder() {
+    const ids = [...gridContainer.querySelectorAll('.grid-item')].map(el => Number(el.dataset.id));
+    if (ids.length === 0) return;
+
+    noteOrder = ids;
+    localStorage.setItem(NOTE_ORDER_STORAGE_KEY, JSON.stringify(noteOrder));
+    setSortOrder('manual');
 }
 
 function renderNotes(filteredNotes = null) {
@@ -649,15 +784,15 @@ function getFormattedDate(dateString) {
 
 function updateSortButton() {
     if (!sortToggleBtn) return;
-    if (sortOrder === 'newest') {
-        sortText.textContent = 'Newest';
-        sortToggleBtn.classList.remove('descending');
-        sortToggleBtn.title = 'Sort by oldest first';
-    } else {
-        sortText.textContent = 'Oldest';
-        sortToggleBtn.classList.add('descending');
-        sortToggleBtn.title = 'Sort by newest first';
-    }
+    const states = {
+        newest: { text: 'Newest', title: 'Sort by oldest first', descending: false },
+        oldest: { text: 'Oldest', title: 'Use the order you drag cards into', descending: true },
+        manual: { text: 'My order', title: 'Sort by newest first', descending: false }
+    };
+    const state = states[sortOrder];
+    sortText.textContent = state.text;
+    sortToggleBtn.classList.toggle('descending', state.descending);
+    sortToggleBtn.title = state.title;
 }
 
 function initEvents() {
@@ -683,6 +818,18 @@ function initEvents() {
     document.getElementById('fullscreenToggleBtn').addEventListener('click', () => {
         noteModalContent.classList.toggle('fullscreen');
         fullscreenNote.focus();
+    });
+
+    if (modalResizeHandle) {
+        modalResizeHandle.addEventListener('pointerdown', resizeNoteWindow);
+        modalResizeHandle.addEventListener('dblclick', resetNoteWindowSize);
+    }
+
+    // Keep a saved custom size inside the viewport when the window shrinks.
+    window.addEventListener('resize', () => {
+        if (noteModal.style.display === 'flex' && storedNoteSize) {
+            applyNoteSize(storedNoteSize);
+        }
     });
 
     deleteNoteBtn.addEventListener('click', () => {
@@ -742,9 +889,60 @@ function initEvents() {
     });
 
     sortToggleBtn.addEventListener('click', () => {
-        sortOrder = sortOrder === 'newest' ? 'oldest' : 'newest';
-        updateSortButton();
-        renderNotes();
+        const next = { newest: 'oldest', oldest: 'manual', manual: 'newest' }[sortOrder];
+        setSortOrder(next);
+    });
+
+    /* Dragging a card reorders the grid live; dropping it remembers the new
+       arrangement and switches the sort to "My order". */
+    gridContainer.addEventListener('dragstart', (event) => {
+        const card = event.target.closest('.grid-item');
+        if (!card || searchInput.value !== '') {
+            // No dragging while a search filter is showing a subset of cards.
+            event.preventDefault();
+            return;
+        }
+
+        draggedCard = card;
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', card.dataset.id);
+        // Dim the source only after the browser has taken its drag snapshot.
+        requestAnimationFrame(() => {
+            if (draggedCard === card) {
+                card.classList.add('dragging');
+            }
+        });
+    });
+
+    gridContainer.addEventListener('dragover', (event) => {
+        if (!draggedCard) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+
+        const target = event.target.closest('.grid-item');
+        if (!target || target === draggedCard) return;
+
+        const rect = target.getBoundingClientRect();
+        const insertAfter = event.clientX > rect.left + rect.width / 2;
+        const alreadyPlaced = insertAfter
+            ? target.nextElementSibling === draggedCard
+            : target.previousElementSibling === draggedCard;
+        if (alreadyPlaced) return;
+
+        if (insertAfter) {
+            target.after(draggedCard);
+        } else {
+            target.before(draggedCard);
+        }
+    });
+
+    gridContainer.addEventListener('drop', (event) => event.preventDefault());
+
+    gridContainer.addEventListener('dragend', () => {
+        if (!draggedCard) return;
+        draggedCard.classList.remove('dragging');
+        draggedCard = null;
+        persistManualOrder();
     });
 
     copyNoteBtn.addEventListener('click', () => {

@@ -69,6 +69,7 @@
 
 .custom-modal-content {
     margin: 5vh auto;
+    position: relative; /* anchors the resize grip to the window corner */
 }
 
 .custom-modal-content.fullscreen {
@@ -293,7 +294,10 @@ body.dark #noteModalClose {
 
 .custom-modal-content.fullscreen,
 .custom-modal-content.md-on.fullscreen {
-    width: 100%;
+    /* !important so the maximize button always beats an inline size left by
+       the resize grip. */
+    width: 100% !important;
+    height: 100% !important;
     display: flex;
     flex-direction: column;
 }
@@ -306,6 +310,75 @@ body.dark #noteModalClose {
 
 .custom-modal-content.fullscreen .note-footer {
     margin-top: 12px;
+}
+
+/* --------------------------------------------------- note window resizing */
+
+/* A grip in the bottom-right corner drags the note window to any size;
+   double-clicking it returns the window to the default size. */
+.modal-resize-handle {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9ca3af;
+    cursor: nwse-resize;
+    touch-action: none;
+    user-select: none;
+    border-radius: 4px;
+    z-index: 5;
+}
+
+.modal-resize-handle:hover {
+    color: #374151;
+    background: rgba(0, 0, 0, 0.06);
+}
+
+.custom-modal-content.fullscreen .modal-resize-handle {
+    display: none;
+}
+
+/* The smooth resize/unsize transition must not lag behind the pointer. */
+.custom-modal-content.resizing {
+    transition: none;
+}
+
+/* An explicitly sized window becomes a flex column so the editor, preview or
+   rendered view stretch into the extra space instead of leaving dead room at
+   the bottom. */
+.custom-modal-content.resized {
+    display: flex;
+    flex-direction: column;
+}
+
+.custom-modal-content.resized .editor-body {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.custom-modal-content.resized .editor-pane,
+.custom-modal-content.resized .preview-pane,
+.custom-modal-content.resized .view-pane {
+    max-height: none;
+    min-height: 0;
+}
+
+.custom-modal-content.resized #fullscreenNote {
+    max-height: none;
+    min-height: 0;
+}
+
+body.dark .modal-resize-handle {
+    color: #6b7684;
+}
+
+body.dark .modal-resize-handle:hover {
+    color: #e6edf3;
+    background: rgba(255, 255, 255, 0.08);
 }
 
 body.dark .preview-pane {
@@ -549,6 +622,11 @@ body.dark .markdown-body hr {
 }
 
 /* ------------------------------------------------------- note cards */
+
+/* The card being dragged dims while autoAnimate animates the live reorder. */
+.grid-item.dragging {
+    opacity: 0.45;
+}
 
 .grid-item > .note-content.markdown-body {
     display: block;

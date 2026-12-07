@@ -24,12 +24,17 @@ This is a fork of [Tabbypad](https://notepad.js.org/tabbypad/), which is part of
   stacks below the editor, and the split-panes button hides it when you want
   full width.
 - **Markdown cards** — the grid shows rendered notes rather than raw syntax.
+  Drag a card to place it wherever you like: the arrangement sticks, and the
+  sort button cycles Newest → Oldest → My order so you can always switch back.
 - **One switch for both formats** — the *Markdown* pill in the navbar toggles
   rendering for the whole app; with it off, Tabbypad Markdown behaves like a
   plain-text notepad. The preference is remembered.
 - **`.md` everywhere** — single-note downloads and the ZIP bundle use `.md`
   when Markdown mode is on, `.txt` when it is off.
-- **Search and sort** across notes by newest or oldest.
+- **Search and sort** across notes by newest, oldest, or your own dragged
+  order.
+- **Resizable note window** — drag the bottom-right corner of a note to the
+  size you like; double-click the corner to reset. The size is remembered.
 - **Colour-coded notes, fullscreen writing, light and dark themes.**
 - **Offline and installable** — a service worker precaches the app; the web
   manifest adds it to your home screen or dock.
@@ -108,6 +113,9 @@ docs/                   screenshots and the optional Pages workflow
   preview at most 20,000 (`PREVIEW_EXCERPT_CHARS`); truncation closes an
   unclosed code fence so the excerpt still renders.
 - The preview re-renders 120 ms after you stop typing.
+- The dragged card order (`tabbypadNoteOrder`), sort choice
+  (`tabbypadSortOrder`) and note-window size (`tabbypadNoteSize`) live in
+  `localStorage`; the notes themselves stay in IndexedDB.
 
 ## What this fork changes
 
