@@ -16,6 +16,7 @@ import {
     noteFileName,
     readMarkdownPreference,
     renderMarkdown,
+    stripAiCitationMarkers,
     writeMarkdownPreference
 } from '../js/render.mjs';
 
@@ -55,6 +56,40 @@ test('renders fenced code and tables', () => {
     assert.match(html, /<pre><code class="language-js">/);
     assert.match(html, /<table>/);
     assert.match(html, /<th>a<\/th>/);
+});
+
+/* -------------------------------------------------- AI citation markers */
+
+test('strips ChatGPT citation clusters wrapped in private-use markers', () => {
+    const wrapped = '\uE200cite\uE202turn572982search8\uE202turn326612search9\uE202turn165213search36\uE201';
+
+    assert.equal(stripAiCitationMarkers(`supply chain. ${wrapped}`), 'supply chain. ');
+    assert.equal(
+        stripAiCitationMarkers('production. \uE200cite\uE202turn604542search6\uE202turn248995search11\uE201'),
+        'production. '
+    );
+});
+
+test('strips bare citation runs without wrappers', () => {
+    assert.equal(stripAiCitationMarkers('A note citeturn0search1 continues.'), 'A note  continues.');
+});
+
+test('leaves ordinary prose about citations untouched', () => {
+    const prose = 'Please cite the source; the turn-by-turn directions are in note 572982.';
+
+    assert.equal(stripAiCitationMarkers(prose), prose);
+});
+
+test('keeps the content of unknown private-use blocks but drops their markers', () => {
+    assert.equal(stripAiCitationMarkers('before \uE200icon glyph\uE201 after'), 'before icon glyph after');
+});
+
+test('rendered markdown output contains no citation junk', () => {
+    const html = renderMarkdown('# Title\n\nText ends here. \uE200cite\uE202turn604542search6\uE201\n', renderer);
+
+    assert.doesNotMatch(html, /cite|turn\d+/i);
+    assert.match(html, /<h1>Title<\/h1>/);
+    assert.match(html, /Text ends here\./);
 });
 
 test('raw HTML in a note is escaped, never executed', () => {

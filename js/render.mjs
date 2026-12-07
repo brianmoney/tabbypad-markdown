@@ -27,6 +27,38 @@ const SURROGATE_HIGH_END = /[\uD800-\uDBFF]$/;
 const FENCE_LINE = /^ {0,3}(?:```|~~~)/gm;
 
 /**
+ * ChatGPT (Deep Research) exports embed invisible web-search citation markers
+ * wrapped in private-use characters: U+E200 … U+E201 around the cluster with
+ * U+E202 separators, e.g. "\uE200cite\uE202turn572982search8\uE201". Outside
+ * ChatGPT they render as junk like "citeturn572982search8". These helpers hide
+ * them for DISPLAY only; the stored note keeps its original text.
+ */
+const CITATION_BLOCK = /\uE200(?:(?!\uE201)[\s\S])*\uE201/g;
+const BARE_CITATION_RUN = /\bcite(?:\uE202*turn\d+[a-z]+\d*[\w-]*)+\uE202?/gi;
+const CITATION_MARKERS = /[\uE200\uE201\uE202]/g;
+
+/**
+ * Remove AI citation-marker clusters and any stray private-use citation
+ * characters from text that is about to be displayed.
+ *
+ * A wrapped block is only removed when it actually looks like a citation
+ * cluster, so unknown private-use content survives untouched.
+ *
+ * @param {unknown} source
+ * @returns {string}
+ */
+export function stripAiCitationMarkers(source) {
+    const text = String(source ?? '');
+
+    return text
+        .replace(CITATION_BLOCK, (block) => (
+            /\bcite\b|turn\d+/.test(block) ? '' : block
+        ))
+        .replace(BARE_CITATION_RUN, '')
+        .replace(CITATION_MARKERS, '');
+}
+
+/**
  * Escape text so it can be interpolated into HTML.
  * @param {unknown} value
  * @returns {string}
@@ -128,7 +160,8 @@ export function excerpt(source, maxChars = CARD_EXCERPT_CHARS) {
  * @returns {string}
  */
 export function renderMarkdown(source, renderer, { maxChars = 0 } = {}) {
-    const text = maxChars > 0 ? excerpt(source, maxChars) : String(source ?? '');
+    const clean = stripAiCitationMarkers(source);
+    const text = maxChars > 0 ? excerpt(clean, maxChars) : clean;
 
     if (!renderer || typeof renderer.render !== 'function') {
         return `<p>${escapeHtml(text)}</p>`;

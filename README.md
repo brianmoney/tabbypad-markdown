@@ -125,6 +125,9 @@ docs/                   screenshots and the optional Pages workflow
 - The ZIP bundle carries a `notes.json` manifest beside the note files with
   each note's id and colour. Importing skips notes whose id already exists on
   the device, so re-importing the same bundle is always safe.
+- ChatGPT/Deep Research exports embed invisible web-search citation markers
+  (`citeturn…search…` wrapped in private-use characters). The app hides them
+  when displaying; the stored note keeps its original text.
 
 ## What this fork changes
 

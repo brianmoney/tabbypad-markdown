@@ -20,6 +20,7 @@ import {
     noteFileName,
     readMarkdownPreference,
     renderMarkdown,
+    stripAiCitationMarkers,
     writeMarkdownPreference
 } from './render.mjs';
 
@@ -526,7 +527,7 @@ function paintNoteContent(container, note) {
             : renderMarkdown(source, markdown, { maxChars: CARD_EXCERPT_CHARS });
     } else {
         container.classList.remove('markdown-body');
-        container.textContent = source;
+        container.textContent = stripAiCitationMarkers(source);
     }
 }
 
