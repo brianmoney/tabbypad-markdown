@@ -325,6 +325,14 @@ function updateSelectedColor(color) {
     }
 }
 
+// On phones the windowed note card wastes most of the screen, so notes open
+// maximized; the corner button still toggles back to the card.
+function maximizeOnSmallScreens() {
+    if (window.matchMedia('(max-width: 768px)').matches) {
+        noteModalContent.classList.add('fullscreen');
+    }
+}
+
 function openFullscreen(note) {
     if (typeof note === 'string') {
         fullscreenNote.value = note;
@@ -343,6 +351,7 @@ function openFullscreen(note) {
     downloadNoteBtn.style.display = 'inline-block';
     noteModal.style.display = 'flex';
     applyNoteSize(storedNoteSize);
+    maximizeOnSmallScreens();
 
     // Existing notes open as rendered Markdown by default.
     applyNoteEditMode(false, { focusTarget: markdownMode ? 'view' : 'editor' });
@@ -358,6 +367,7 @@ function createNewNote() {
     downloadNoteBtn.style.display = 'none';
     noteModal.style.display = 'flex';
     applyNoteSize(storedNoteSize);
+    maximizeOnSmallScreens();
     updateSelectedColor('default-grid-color');
     // A brand-new note has nothing to render yet, so open it for writing.
     applyNoteEditMode(true, { focusTarget: 'editor' });

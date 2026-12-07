@@ -187,6 +187,7 @@ input[type="text"]:focus {
 
 .flex-navbar {
     display: flex;
+    flex-wrap: wrap; /* narrow phones: the button group drops to its own row */
     color: white;
     font-weight: bold;
     justify-content: space-between;
@@ -246,7 +247,9 @@ input[type="text"]:focus {
 
 .grid-container {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    /* min(200px, 100%) keeps the track minimum from exceeding the container
+       on very narrow screens. */
+    grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
     gap: 20px;
 }
 
@@ -649,6 +652,7 @@ textarea {
 
 .btn-container {
     gap: 13px;
+    flex-wrap: wrap; /* never wider than the phone viewport */
 }
 
 .btn-container button {

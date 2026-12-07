@@ -65,6 +65,9 @@
    the top of the overlay and let its own content decide the height. */
 .custom-modal {
     align-items: flex-start;
+    /* dvh tracks the mobile browser UI; 100% can leave dead space when the
+       address bar collapses. */
+    height: 100dvh;
 }
 
 .custom-modal-content {
@@ -306,6 +309,9 @@ body.dark #noteModalClose {
     flex: 1 1 auto;
     height: auto;
     min-height: 0;
+    /* One full-height row: in fullscreen the editor, preview and rendered
+       view all stretch to the window and scroll internally. */
+    grid-template-rows: minmax(0, 1fr);
 }
 
 .custom-modal-content.fullscreen .note-footer {
@@ -424,6 +430,15 @@ body.dark .preview-placeholder {
     .view-pane {
         min-height: 180px;
         max-height: 45vh;
+    }
+}
+
+/* style.css parks the windowed note card 40% down a phone screen, which
+   wastes most of it; keep the card near the top instead. Fullscreen still
+   covers everything (its own margin rule wins). */
+@media (max-width: 768px) {
+    .custom-modal-content {
+        margin: 4vh auto !important;
     }
 }
 

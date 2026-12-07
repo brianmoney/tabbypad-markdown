@@ -194,6 +194,31 @@ test('notes can be imported from a bundle or plain Markdown files', async () => 
     assert.match(app, /existingIds\.has\(item\.id\)/, 'import must skip notes that already exist');
 });
 
+test('the workspace fits narrow phones and notes open maximized there', async () => {
+    const [html, app, style, markdown] = await Promise.all([
+        read('index.html'),
+        read('js/app.js'),
+        read('css/style.css'),
+        read('css/markdown.css')
+    ]);
+
+    // The navbar rows wrap instead of pushing the page wider than a phone.
+    assert.match(style, /\.flex-navbar \{[^}]*flex-wrap: wrap;/);
+    assert.match(style, /\.btn-container \{[^}]*flex-wrap: wrap;/);
+
+    // The card grid never demands more width than its container offers.
+    assert.match(style, /repeat\(auto-fill, minmax\(min\(200px, 100%\), 1fr\)\)/);
+
+    // Small screens open the note maximized; the corner button still toggles.
+    assert.match(app, /function maximizeOnSmallScreens\(\)/);
+    assert.match(app, /matchMedia\('\(max-width: 768px\)'\)/);
+    assert.match(app, /maximizeOnSmallScreens\(\);/, 'called for both open paths');
+
+    // The note overlay tracks the mobile browser UI.
+    assert.match(markdown, /height: 100dvh/);
+    assert.match(markdown, /grid-template-rows: minmax\(0, 1fr\)/, 'fullscreen panes fill the window');
+});
+
 test('the vendored libraries are listed in THIRD_PARTY_NOTICES.md', async () => {
     const notices = await read('THIRD_PARTY_NOTICES.md');
     const vendored = [

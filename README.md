@@ -39,7 +39,9 @@ This is a fork of [Tabbypad](https://notepad.js.org/tabbypad/), which is part of
   order.
 - **Resizable note window** — drag the bottom-right corner of a note to the
   size you like; double-click the corner to reset. The size is remembered.
-- **Colour-coded notes, fullscreen writing, light and dark themes.**
+- **Colour-coded notes, fullscreen writing, light and dark themes.** On phones
+  every note opens already maximized; the corner button toggles back to the
+  windowed card, and on desktop the corner button maximizes the note window.
 - **Offline and installable** — a service worker precaches the app; the web
   manifest adds it to your home screen or dock.
 - **Local only** — notes live in IndexedDB on your device. No accounts, no
